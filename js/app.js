@@ -40,12 +40,20 @@ function ago(ms) {
   return `${Math.floor(min / 1440)}日前`;
 }
 
+const CLOUD_QUIET = 7 * 86400000;
+
 function syncNoticeHtml() {
   if (!signedIn()) {
     return hasData() ? 'ログインしていません。記録はこの端末の中だけに保存されています。設定からログインできます →' : '';
   }
   if (status.state === 'syncing') return '';
   const n = pendingCount();
+  // Nothing is waiting to be saved, but the cloud hasn't been reachable for a week.
+  // (Only after a failed try: right after launch the first sync simply hasn't run yet.)
+  const failed = status.state === 'error' || status.state === 'offline';
+  if (!n && failed && status.lastSync && Date.now() - status.lastSync > CLOUD_QUIET) {
+    return `<b>しばらくクラウドに保存できていません</b>（最後に保存できたのは${ago(status.lastSync)}）。設定で確認できます →`;
+  }
   // Offline for a while at a venue is normal; say something once it has lasted a day, or when
   // the cloud itself answers with an error.
   const stale = !status.lastSync || Date.now() - status.lastSync > 86400000;

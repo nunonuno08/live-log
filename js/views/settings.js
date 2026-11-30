@@ -2,11 +2,11 @@ import { state, photoCount, allPhotos, replaceAll } from '../store.js';
 import { esc, toast, today, blobToDataUrl, shareOrDownload, getTheme, setTheme } from '../util.js';
 import { status, statusEvents, signIn, signUp, signOut, syncNow, pendingCount } from '../sync.js';
 import { spotifyAvailable, spotifyConnected, disconnectSpotify } from '../spotify.js';
-import { BACKUP_KEY } from './home.js';
 import { nav } from '../nav.js';
 import { exportShareFile, importShareFile } from '../transfer.js';
 
-export const VERSION = '0.13.0';
+export const VERSION = '0.13.1';
+const BACKUP_KEY = 'livelog-last-backup';
 
 // Hidden tools for sharing lives with a friend; opened by tapping the version 5 times and
 // kept open until the app is closed.

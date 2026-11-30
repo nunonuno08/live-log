@@ -4,8 +4,6 @@ import { esc, matchKey, today } from '../util.js';
 import { avatar, liveRow } from '../components.js';
 import { pickArtist } from '../ui.js';
 
-export const BACKUP_KEY = 'livelog-last-backup';
-
 let sort = 'recent';
 let query = '';
 
@@ -17,7 +15,6 @@ export function render(view) {
 
   view.innerHTML = `
     <header class="top"><h1>アーティスト</h1></header>
-    ${backupBanner()}
     <div class="hello">
       <div><b>${past.length}</b><span>通算</span></div>
       <div><b>${thisYear}</b><span>${today().slice(0, 4)}年</span></div>
@@ -57,13 +54,6 @@ export function render(view) {
 export async function addArtist() {
   const id = await pickArtist({ title: 'アーティストを追加', registeredFirst: false });
   if (id) location.hash = `#/artist/${id}`;
-}
-
-function backupBanner() {
-  if (state.lives.size < 3) return '';
-  const last = Number(localStorage.getItem(BACKUP_KEY)) || 0;
-  if (Date.now() - last < 30 * 86400000) return '';
-  return `<a class="banner" href="#/settings">${last ? '最後のバックアップから30日以上経っています。' : 'まだバックアップがありません。'}設定から保存しておきましょう →</a>`;
 }
 
 function gridHtml() {

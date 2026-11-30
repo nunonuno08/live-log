@@ -64,6 +64,8 @@ const writeJson = (key, value) => {
   } catch {}
 };
 
+const savedEmail = () => readJson(AUTH_KEY, {})?.user?.email || '';
+
 /** Changes made on this phone that the cloud doesn't have yet (edits and deletions). */
 export function pendingCount() {
   const { lastPush = 0 } = readJson(META_KEY, {});
@@ -152,9 +154,15 @@ export function syncNow() {
 
 async function run() {
   const sb = await client();
-  const { data: { session } } = await sb.auth.getSession();
+  // A login that has to be renewed can't be while offline or while the server is down, and the
+  // library then reports no session. It only deletes the saved login when it is really over.
+  if (!navigator.onLine && hasSavedSession()) return setStatus({ state: 'offline', email: savedEmail() });
+  const { data: { session }, error: authError } = await sb.auth.getSession();
+  if (!session && hasSavedSession()) {
+    setStatus({ email: savedEmail() });
+    throw authError || new Error('Failed to fetch');
+  }
   if (!session) return setStatus({ state: 'signedOut', email: '' });
-  if (!navigator.onLine) return setStatus({ state: 'offline', email: session.user.email });
   const uid = session.user.id;
   const meta = { lastPush: 0, lastPull: '', ...readJson(META_KEY, {}), userId: uid };
   const force = localStorage.getItem(FORCE_PUSH_KEY) === '1';
@@ -276,7 +284,7 @@ export function initSync() {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && status.state !== 'signedOut' && syncNow());
   window.addEventListener('online', () => status.state !== 'signedOut' && syncNow());
   if (hasSavedSession()) {
-    setStatus({ state: 'idle' });
+    setStatus({ state: 'idle', email: savedEmail() });
     syncNow();
   }
 }
